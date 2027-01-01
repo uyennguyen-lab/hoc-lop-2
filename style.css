@@ -111,6 +111,6 @@ button,.btn,.brand,#top{-webkit-user-select:none;user-select:none;-webkit-touch-
 /* iPad ngang: đề bên trái, trả lời bên phải */
 @media(min-width:900px) and (orientation:landscape){
 .lam{max-width:1180px;padding-top:12px;gap:14px}.lam .clockbar{margin-top:-12px}
-.lam .q{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 22px;align-items:start}.lam .tra{gap:14px}
+.lam .q{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 22px;align-items:start}.lam .tra{gap:10px}.lam .opts{gap:10px}.lam .opts:not(.pics) button{min-height:54px;padding-block:6px}.lam .fb{padding:10px 16px}
 .lam .co-doc{grid-template-rows:auto 1fr}.lam .co-doc .doc{grid-row:1/3;font-size:18px;line-height:1.65}.lam .co-doc>:is(.ask,.tra){grid-column:2}.lam .co-doc .ask{padding:14px 16px;gap:10px}
 }
