@@ -15,6 +15,13 @@ const order = (q, ans, why, x = {}) => {
   for (let i = 0; i < 20 && o.join(' ') === ans; i++) o = shuffle(w);
   return { type: 'order', q, ans, opts: o, why, ...x };
 };
+/* Lớp 2 chỉ cộng, trừ có nhớ không quá một lượt */
+const soNho = (a, d, b) => { let c = 0, n = 0; while (a || b) { const x = a % 10, y = b % 10; c = (d === '+' ? x + y + c > 9 : x - y - c < 0) ? 1 : 0; n += c; a = Math.floor(a / 10); b = Math.floor(b / 10); } return n; };
+const phepTinh = t => [...String(t).replace(/<[^>]+>/g, ' ').matchAll(/(\d+)(?: [a-zđ]+)? ([+−]) (?=(\d+))/g)].map(m => [+m[1], m[2], +m[3]]);
+const quaNho = t => phepTinh(t).some(([a, d, b]) => b !== 1 && soNho(a, d, b) > 1); // thêm, bớt 1 là đếm số liền sau, liền trước
+const motNho = f => () => { let q; do q = f(); while (quaNho(q.why)); return q; };
+/* Câu cũ của bản trước vượt mức lớp 2: không đưa ra ôn lại nữa */
+const quaMuc = q => /^t\d/.test(q.l || '') && (quaNho(q.why) || /: \d+ \+ \d+ = \?/.test(q.q));
 const near = (n, d = [1, 2, 10]) => d.flatMap(k => [n - k, n + k]).filter(x => x >= 0);
 
 /* ---------- Hình minh hoạ ---------- */
@@ -92,8 +99,7 @@ const TOAN = [
       () => { const k = pick([2, 5]), n = between(1, 10); return num(`${k * n} : ${k} = ?`, n, `Vì ${k} × ${n} = ${k * n} nên ${k * n} : ${k} = ${n}.`); },
       () => { const k = pick([2, 5]), n = between(2, 10); return num(`? : ${k} = ${n}`, k * n, `Lấy thương nhân với số chia: ${n} × ${k} = ${k * n}.`); },
       () => { const n = between(3, 9); return num(`Cô giáo chia đều ${5 * n} nhãn vở cho 5 bạn. Mỗi bạn được mấy nhãn vở?`, n, `${5 * n} : 5 = ${n} (nhãn vở).`); },
-      () => { const n = between(3, 9); return num(`Có ${2 * n} chiếc đũa. Hỏi xếp được mấy đôi đũa?`, n, `Mỗi đôi có 2 chiếc: ${2 * n} : 2 = ${n} (đôi).`); },
-      () => { const k = pick([2, 5]), n = between(2, 8), m = between(1, 9); return num(`${k * n} : ${k} + ${m} = ?`, n + m, `Chia trước: ${k * n} : ${k} = ${n}. Sau đó ${n} + ${m} = ${n + m}.`); }] },
+      () => { const n = between(3, 9); return num(`Có ${2 * n} chiếc đũa. Hỏi xếp được mấy đôi đũa?`, n, `Mỗi đôi có 2 chiếc: ${2 * n} : 2 = ${n} (đôi).`); }] },
   { id: 't5', g: 'Làm quen với hình khối', ref: 'Bài 46, 72', h: 1, t: 'Khối trụ, khối cầu và đường gấp khúc', teach: [
     { h: 'Khối trụ', p: 'Hai đầu là hình tròn, thân cong: lon nước, hộp sữa đặc, khúc gỗ tròn.', pic: solid('Khối trụ') },
     { h: 'Khối cầu', p: 'Tròn đều mọi phía, lăn được theo mọi hướng: quả bóng, viên bi, quả địa cầu.', pic: solid('Khối cầu') },
@@ -161,11 +167,11 @@ const TOAN = [
     { h: 'Nhiều hơn thì cộng, ít hơn thì trừ', p: 'Nam có 20 viên bi, Việt có <b>nhiều hơn</b> Nam 5 viên: Việt có 20 + 5 = 25 viên. Nếu Việt có <b>ít hơn</b> Nam 5 viên: Việt có 20 − 5 = 15 viên.' },
     { h: 'Hơn kém nhau bao nhiêu?', p: 'Muốn biết hai số hơn kém nhau bao nhiêu, lấy số lớn trừ số bé.' }],
     gen: [
-      () => { const [x, y] = shuffle(TEN), a = between(120, 450), b = between(12, 49); return Math.random() < .5 ? num(`${x} gấp được ${a} ngôi sao. ${y} gấp được nhiều hơn ${x} ${b} ngôi sao. Hỏi ${y} gấp được bao nhiêu ngôi sao?`, a + b, `Nhiều hơn thì cộng: ${a} + ${b} = ${a + b} (ngôi sao).`) : num(`${x} có ${a} nhãn vở. ${y} có ít hơn ${x} ${b} nhãn vở. Hỏi ${y} có bao nhiêu nhãn vở?`, a - b, `Ít hơn thì trừ: ${a} − ${b} = ${a - b} (nhãn vở).`); },
-      () => { const a = between(210, 480), b = between(105, 199); return num(`Trường có ${a} học sinh nam và ${b} học sinh nữ. Số học sinh nam hơn số học sinh nữ bao nhiêu bạn?`, a - b, `Lấy số lớn trừ số bé: ${a} − ${b} = ${a - b} (bạn).`); },
-      () => { const a = between(150, 400), b = between(110, 300); return num(`Buổi sáng cửa hàng bán ${a} kg gạo, buổi chiều bán ${b} kg gạo. Cả ngày bán được bao nhiêu ki-lô-gam gạo?`, a + b, `${a} + ${b} = ${a + b} (kg).`); },
+      motNho(() => { const [x, y] = shuffle(TEN), a = between(120, 450), b = between(12, 49); return Math.random() < .5 ? num(`${x} gấp được ${a} ngôi sao. ${y} gấp được nhiều hơn ${x} ${b} ngôi sao. Hỏi ${y} gấp được bao nhiêu ngôi sao?`, a + b, `Nhiều hơn thì cộng: ${a} + ${b} = ${a + b} (ngôi sao).`) : num(`${x} có ${a} nhãn vở. ${y} có ít hơn ${x} ${b} nhãn vở. Hỏi ${y} có bao nhiêu nhãn vở?`, a - b, `Ít hơn thì trừ: ${a} − ${b} = ${a - b} (nhãn vở).`); }),
+      motNho(() => { const a = between(210, 480), b = between(105, 199); return num(`Trường có ${a} học sinh nam và ${b} học sinh nữ. Số học sinh nam hơn số học sinh nữ bao nhiêu bạn?`, a - b, `Lấy số lớn trừ số bé: ${a} − ${b} = ${a - b} (bạn).`); }),
+      motNho(() => { const a = between(150, 400), b = between(110, 300); return num(`Buổi sáng cửa hàng bán ${a} kg gạo, buổi chiều bán ${b} kg gạo. Cả ngày bán được bao nhiêu ki-lô-gam gạo?`, a + b, `${a} + ${b} = ${a + b} (kg).`); }),
       () => { const n = between(3, 9), k = pick([2, 5]); return num(`Mỗi hộp có ${k} cái bánh. Hỏi ${n} hộp như thế có bao nhiêu cái bánh?`, k * n, `${k} được lấy ${n} lần: ${k} × ${n} = ${k * n} (cái bánh).`); },
-      () => { const a = between(300, 600), b = between(110, 250); return num(`Một trang trại có ${a} con gà, đã bán ${b} con. Hỏi còn lại bao nhiêu con gà?`, a - b, `${a} − ${b} = ${a - b} (con gà).`); }] },
+      motNho(() => { const a = between(300, 600), b = between(110, 250); return num(`Một trang trại có ${a} con gà, đã bán ${b} con. Hỏi còn lại bao nhiêu con gà?`, a - b, `${a} − ${b} = ${a - b} (con gà).`); })] },
   { id: 't11', g: 'Ôn tập cuối năm', ref: 'Bài 73, ôn tập đo lường', h: 2, t: 'Xem đồng hồ', teach: [
     { h: 'Kim ngắn chỉ giờ, kim dài chỉ phút', p: '1 ngày = 24 giờ. 1 giờ = 60 phút. Kim dài chỉ số 12 là giờ đúng.', pic: clock(8, 0) },
     { h: 'Kim dài chỉ số 3 là 15 phút', p: 'Đồng hồ chỉ 8 giờ 15 phút.', pic: clock(8, 15) },
@@ -428,4 +434,4 @@ function makeExam(s, n, half) {
   const rest = []; for (let i = 0; rest.length + out.length < n && i < 300; i++) { const q = make(pool[i % pool.length].id, 1, seen)[0]; if (q && !q.doc) rest.push(q); }
   return [...out, ...rest.sort((a, b) => LESSON[a.l].i - LESSON[b.l].i)];
 }
-if (typeof module !== 'undefined') module.exports = { make, makeExam, LESSON, SUBJ, docSo, ANH, setVoice: v => HAS_VOICE = v };
+if (typeof module !== 'undefined') module.exports = { soNho, quaNho, quaMuc, make, makeExam, LESSON, SUBJ, docSo, ANH, setVoice: v => HAS_VOICE = v };
