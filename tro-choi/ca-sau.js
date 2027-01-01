@@ -33,13 +33,23 @@ const CaSau = (() => {
   const cay = (x, y, s, c = '#4f9e4a') => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-5" y="-22" width="10" height="26" fill="#8a5a35"/><circle cy="-44" r="26" fill="${c}"/><circle cx="-18" cy="-32" r="18" fill="${c}"/><circle cx="18" cy="-32" r="18" fill="${c}"/><circle cx="-8" cy="-52" r="9" fill="#fff" opacity=".18"/></g>`;
   const song = (y, w, a, c, o = 1) => { let d = `M-160 ${y}`; for (let x = -160; x < w + 160; x += 80) d += `q20 ${-a} 40 0t40 0`; return `<path d="${d}V${H + 40}H-160z" fill="${c}" opacity="${o}"/>`; };
 
-  function choi({ goc, n, nv = 'nam', ban = '', layCau, am, xong, giam = false, doc = s => s, giay = () => 0 }) {
+  function choi({ goc, n, nv = 'nam', ban = '', layCau, am, xong, giam = false, doc = s => s, giay = () => 0, doiThu = null }) {
     const PHAI = BO + 20 + n * BUOC, xDa = i => i === 0 ? 150 : i === n ? PHAI + 95 : 150 + i * BUOC + (i === 1 ? 10 : 0), yDa = i => i === 0 || i === n ? BO + 8 : DA - 6 + (i % 2 ? 6 : -4);
     goc.innerHTML = `<div class="cs-canh"><svg class="cs-svg" role="img" aria-label="Dòng sông có các tảng đá, bạn nhỏ đang vượt sông, cá sấu bơi theo sau"></svg><div class="cs-hud"><span class="cs-tim" role="img"></span><ol class="cs-duong" aria-hidden="true"></ol><span class="cs-sao"></span></div><div class="cs-loi" role="status" aria-live="polite"></div></div><div class="cs-hoi"></div>`;
     const $ = s => goc.querySelector(s), svg = $('.cs-svg'); let W = 900, live = true, t = 0, raf = 0, truoc = 0;
     let buoc = 0, tim = 3, sao = 0, chuoi = 0, dung = 0, hoi = 0, q = null, saiCau = 0, khoa = true; const kq = [], dsSai = [];
     const K = { x: xDa(0), y: yDa(0), r: 0, sx: 1, sy: 1, nhay: 0, tren: false }, C = { x: -600, y: 312, gap: 0, tx: 0, ham: 0, bo: false, mang: false }, cam = { x: 0 }, hat = [], nhun = Array(n + 1).fill(0), viec = [];
     const KC = () => [.13, .15, .24, .33].map(k => Math.min(k * W, [120, 160, 270, 380][[.13, .15, .24, .33].indexOf(k)])); // khoảng cách cá sấu theo số lượt còn lại
+    /* Đối thủ đua ở làn phía sau; d.con là thời gian tới cú nhảy kế tiếp, chỉ chạy khi câu hỏi đang mở */
+    const xR = i => i === 0 ? 226 : i === n ? PHAI + 168 : xDa(i) + 84, yR = i => i === 0 || i === n ? 190 : 196;
+    const D = doiThu && { buoc: 0, x: xR(0), y: yR(0), con: null, r: 0, sy: 1, nhay: 0, nhat: 0 };
+    const nhip = () => { const h = D.buoc - buoc; return doiThu.nhip * tong * (h >= 2 ? 1.25 : h <= -2 ? .65 : 1) * (.87 + Math.random() * .26); };
+    function thuDua(dt) { if (!D || D.nhat || D.nhay || khoa || !live) return; D.con ??= nhip(); D.con -= dt; if (D.con <= 0) thuNhay(); }
+    async function thuNhay() {
+      const x0 = D.x, y0 = D.y, i = D.buoc + 1, x1 = xR(i), y1 = yR(i); D.nhay = 1; D.buoc = i; hud();
+      if (i === n && buoc < n) { D.nhat = 1; loi(`${doiThu.ten} tới bờ trước rồi! Bé sang nốt để lấy sao nhé.`, 'canh'); am.hong?.(); } else if (i === n - 1 && buoc < n) loi(`${doiThu.ten} chỉ còn một bước nữa, nhanh lên!`, 'canh'); else if (i === buoc + 1) loi(`${doiThu.ten} vừa vượt lên trước!`, 'canh');
+      await chay(560, p => { D.x = x0 + (x1 - x0) * p; D.y = y0 + (y1 - y0) * p - (giam ? 24 : 56) * 4 * p * (1 - p); D.r = giam ? 0 : Math.sin(p * Math.PI) * 9; }); D.nhay = 0; D.r = 0; if (i < n) ban1(x1, y1 + 8, 7, ['#fff', '#c9f1ff']); D.con = nhip();
+    }
     const than = Array.from({ length: n - 1 }, (_, i) => `<g data-da="${i + 1}">${daSvg(i)}</g>`).join('');
     function dung1() {
       const r = $('.cs-canh').getBoundingClientRect(); W = Math.max(420, H * r.width / Math.max(1, r.height)); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -53,6 +63,7 @@ const CaSau = (() => {
       <g data-l="dat"><path d="M-1400 150H150Q232 158 238 212Q246 264 214 312L190 400H-1400z" fill="#e8c98a"/><path d="M-1400 142H142Q222 150 230 200Q226 226 196 224Q150 218 110 228T-1400 222z" fill="#6fbf52"/>${cay(-20, 176, 1.15)}${cay(-210, 170, 1)}${cay(-420, 176, 1.2)}<g transform="translate(62 196)"><path d="M0 0v-46" stroke="#8a5a35" stroke-width="7"/><rect x="-44" y="-74" width="88" height="34" rx="6" fill="#ffe9a8" stroke="#8a5a35" stroke-width="4"/><text y="-50" text-anchor="middle" font-size="19" font-weight="700" fill="${MUOI}" font-family="Baloo 2,sans-serif">Bắt đầu</text></g>
       <path d="M${PHAI + 1600} 150H${PHAI + 84}Q${PHAI + 4} 158 ${PHAI - 2} 212Q${PHAI - 8} 264 ${PHAI + 24} 312L${PHAI + 46} 400H${PHAI + 1600}z" fill="#e8c98a"/><path d="M${PHAI + 1600} 142H${PHAI + 92}Q${PHAI + 12} 150 ${PHAI + 4} 200Q${PHAI + 8} 228 ${PHAI + 40} 224Q${PHAI + 90} 218 ${PHAI + 130} 228T${PHAI + 1600} 222z" fill="#6fbf52"/>${cay(PHAI + 420, 176, 1.25)}${cay(PHAI + 620, 172, 1)}
       <g transform="translate(${PHAI + 168} 200)"><path d="M0 4v-112" stroke="#8a5a35" stroke-width="6"/><path data-l="co" d="M3-108h62l-14 18 14 18H3z" fill="#d4401c"/><text x="26" y="-83" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="Baloo 2,sans-serif">ĐÍCH</text></g><svg x="${PHAI + 300}" y="100" width="250" height="122" viewBox="0 0 250 122" data-l="ban">${ban}</svg></g>
+      ${doiThu ? `<g data-l="da2">${Array.from({ length: n - 1 }, (_, i) => `<g transform="translate(${xR(i + 1)} ${yR(i + 1) + 5}) scale(.62)">${daSvg(i + 1)}</g>`).join('')}</g><g data-l="thu"><ellipse cy="2" rx="20" ry="5" fill="${MUOI}" opacity=".2"/><g data-p="thuThan">${doiThu.svg}</g></g>` : ''}
       <g data-l="da">${than}<g data-l="muiten" opacity="0"><path d="M-13-16h26L0 4z" fill="#ffd23f" stroke="#c98a00" stroke-width="3" stroke-linejoin="round"/></g></g>
       <g data-l="sau">${sau}<g data-p="hop" opacity="0"><rect x="96" y="-44" width="42" height="26" rx="6" fill="#ff8a3c"/><path d="M96-32h42" stroke="#fff" stroke-width="4"/><path d="M108-44q9-12 18 0" fill="none" stroke="#d9641a" stroke-width="4"/></g></g>
       <g data-l="nguoi"><ellipse data-p="bong" cx="2" cy="2" rx="24" ry="6" fill="#10243f" opacity=".2"/><g data-p="than">${nguoi(nv)}</g></g>
@@ -78,13 +89,14 @@ const CaSau = (() => {
       const dt = Math.min(50, now - (truoc || now)); truoc = now; t += dt; const f = dt / 16.7;
       for (let i = viec.length - 1; i >= 0; i--) { const v = viec[i]; v.t += dt; const p = Math.min(1, v.t / v.ms); v.f(p); if (p >= 1) { viec.splice(i, 1); v.xong(); } }
       cam.x += (camDich() - cam.x) * Math.min(1, .07 * f);
-      duoi(dt); if (!live) return;
+      duoi(dt); thuDua(dt); if (!live) return;
       if (!C.bo) { const xa = tong ? Math.min(.4 * W, 430) : KC()[tim], p = tong && !khoa ? Math.max(0, con / tong) : 1; C.tx = K.x - (tong ? GAN + Math.max(40, xa - GAN) * p : xa); if (!C.mang && !C.vo) C.x += (C.tx - C.x) * Math.min(1, (tong && !khoa ? .09 : .028) * f); }
       const cx = -cam.x, th = (l, k, v = 0, m = 80) => ve(phan[l], `translate(${-(((cam.x * k + t * v) % m + m) % m)} 0)`);
       ve(phan.nang, `rotate(${t * .012})`); ve(phan.may, `translate(${-((cam.x * .08 + t * .008) % 300 + 300) % 300} 0)`); ve(phan.doi, `translate(${-cam.x * .25} 0)`); ve(phan.cay, `translate(${-cam.x * .55} 0)`);
       th('song1', .7, .010); th('song2', .85, -.014); th('song3', 1, .022); th('song4', 1.1, -.030); ve(phan.dat, `translate(${cx} 0)`); ve(phan.da, `translate(${cx} 0)`); ve(phan.hat, `translate(${cx} 0)`);
       ve(phan.co, `skewY(${Math.sin(t / 260) * 5})`); [...phan.ban.children].forEach((e, i) => e.style.translate = `0 ${-Math.abs(Math.sin(t / (buoc === n ? 170 : 520) + i)) * (buoc === n ? 16 : 4)}px`);
       phan.ds.forEach((e, i) => { nhun[i + 1] *= Math.pow(.9, f); const y = Math.sin(t / 700 + i) * 2 + nhun[i + 1]; ve(e, `translate(${xDa(i + 1)} ${yDa(i + 1) + y})`); });
+      if (D) { ve(phan.da2, `translate(${cx} 0)`); const nh = D.nhat ? Math.abs(Math.sin(t / 170)) * 14 : D.buoc && D.buoc < n && !D.nhay ? Math.sin(t / 640) * 2 : 0; ve(phan.thu, `translate(${cx + D.x} ${D.y - nh})`); ve(phan.thu.querySelector('[data-p="thuThan"]'), `rotate(${D.r + (D.choang > 0 ? Math.sin(t / 60) * 10 : 0)}) scale(1 ${1 + Math.sin(t / 300) * .025})`); if (D.choang > 0) D.choang -= dt; }
       const dh = !khoa && buoc < n; phan.muiten.setAttribute('opacity', dh ? 1 : 0); if (dh) ve(phan.muiten, `translate(${xDa(buoc + 1)} ${yDa(buoc + 1) - 40 + Math.sin(t / 200) * 7})`);
       const bob = K.nhay || K.tren || buoc === 0 || buoc === n ? 0 : Math.sin(t / 700 + buoc - 1) * 2 + nhun[buoc], tho = K.nhay ? 0 : Math.sin(t / 330) * .018;
       ve(phan.nguoi, `translate(${cx + K.x} ${K.y + bob})`); ve(phan.n_than, `translate(0 -55) rotate(${K.r}) translate(0 55) scale(${K.sx} ${K.sy + tho})`);
@@ -98,7 +110,7 @@ const CaSau = (() => {
     const loi = (s, k = '') => { const e = $('.cs-loi'); e.className = 'cs-loi ' + k; e.textContent = s; };
     function hud() {
       $('.cs-tim').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 22" width="30" class="${i < tim ? '' : 'mat'}"><path d="M12 21C-6 9 3-3 12 5 21-3 30 9 12 21z"/></svg>`).join(''); $('.cs-tim').setAttribute('aria-label', `Còn ${tim} lượt`);
-      $('.cs-duong').innerHTML = Array.from({ length: n }, (_, i) => `<li class="${i < buoc ? 'qua' : i === buoc ? 'day' : ''}">${i + 1 === n ? '⚑' : i + 1}</li>`).join(''); $('.cs-sao').innerHTML = `<svg viewBox="0 0 24 24" width="26"><path fill="#ffc21a" stroke="#b87a00" d="M12 2l3 6.600 7 .8-5.200 4.800L18.200 21 12 17.500 5.800 21l1.400-6.800L2 9.400l7-.8z"/></svg><b>${sao}</b><span class="sr">sao</span>`;
+      $('.cs-duong').innerHTML = Array.from({ length: n }, (_, i) => `<li class="${i < buoc ? 'qua' : i === buoc ? 'day' : ''}">${i + 1 === n ? '⚑' : i + 1}${D && Math.min(D.buoc, n - 1) === i ? `<svg class="doi" viewBox="-34 -92 68 66">${doiThu.svg}</svg>` : ''}</li>`).join(''); $('.cs-sao').innerHTML = `<svg viewBox="0 0 24 24" width="26"><path fill="#ffc21a" stroke="#b87a00" d="M12 2l3 6.600 7 .8-5.200 4.800L18.200 21 12 17.500 5.800 21l1.400-6.800L2 9.400l7-.8z"/></svg><b>${sao}</b><span class="sr">sao</span>`;
     }
     async function nhay(xa) {
       const x0 = K.x, y0 = K.y, i = buoc + 1, x1 = xDa(i), y1 = yDa(i), cao = giam ? 30 : xa ? 112 : 78;
@@ -111,7 +123,9 @@ const CaSau = (() => {
     function raCau() {
       if (!live) return; hoi++; q = layCau(buoc); saiCau = lanDinh = 0; if (!q) return ket(true);
       $('.cs-hoi').innerHTML = `<div class="cs-de">${q.pic ? `<div class="cs-pic">${q.pic}</div>` : ''}<h2>${q.q}</h2></div><div class="cs-dap n${q.opts.length}">${q.opts.map((o, i) => `<button data-o="${i}">${esc(o)}</button>`).join('')}</div><div class="cs-giai" role="status"></div>`; tong = con = giay(q, buoc) * 1000; tich = 0; if (tong) $('.cs-hoi').insertAdjacentHTML('afterbegin', `<div class="cs-dua" aria-hidden="true"><i></i><svg class="sau" viewBox="-75 -62 190 92">${sau}</svg><svg class="be" viewBox="-35 -128 70 64">${nguoi(nv)}</svg></div>`); khoa = false;
-      loi(buoc === 0 ? 'Trả lời đúng để nhảy sang bước đầu tiên!' : chuoi >= 2 ? 'Đúng thêm câu này là được nhảy xa!' : buoc === n - 1 ? 'Chỉ còn một bước nữa là tới bờ!' : tim === 1 ? 'Còn một lượt thôi, bé nghĩ kĩ nhé!' : '');
+      const hon = D && !D.nhat ? buoc - D.buoc : null;
+      if (hon !== null && buoc && chuoi < 2 && tim > 1) loi(hon <= -2 ? `${doiThu.ten} dẫn trước ${-hon} bước, đuổi theo nào!` : hon === -1 ? `Chỉ kém ${doiThu.ten} một bước thôi!` : hon === 0 ? `Bé và ${doiThu.ten} đang bằng nhau!` : `Bé dẫn trước ${doiThu.ten} ${hon} bước!`, hon > 0 ? 'vui' : '');
+      else loi(buoc === 0 ? 'Trả lời đúng để nhảy sang bước đầu tiên!' : chuoi >= 2 ? 'Đúng thêm câu này là được nhảy xa!' : buoc === n - 1 ? 'Chỉ còn một bước nữa là tới bờ!' : tim === 1 ? 'Còn một lượt thôi, bé nghĩ kĩ nhé!' : '');
     }
     const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
     const giai = (dau, nut) => new Promise(x => { const g = $('.cs-giai'); g.innerHTML = `<p>${dau ? `<b>${dau}</b> ` : ''}${q.why}</p><button class="go">${nut}</button>`; g.scrollIntoView({ block: 'nearest', behavior: giam ? 'auto' : 'smooth' }); g.querySelector('button').onclick = () => { g.innerHTML = ''; x(); }; });
@@ -119,10 +133,10 @@ const CaSau = (() => {
       if (khoa || !live || b.disabled) return; khoa = true; const o = q.opts[+b.dataset.o], ok = o === q.ans;
       if (ok) {
         b.className = 'ok'; $('.cs-dap').classList.add('xong'); const dau = !saiCau; if (dau) { kq.push([q, 1]); dung++; chuoi++; } else chuoi = 0; const xa = chuoi === 3; if (xa) chuoi = 0; const nhanh = dau && !lanDinh && tong && con / tong > .5; sao += (dau ? 2 : 1) + (xa ? 3 : 0) + (nhanh ? 1 : 0);
-        loi(xa ? `Ba câu liền! Nhảy xa nào, thêm ${nhanh ? 4 : 3} sao!` : nhanh ? 'Nhanh quá! Thêm 1 sao!' : ['Đúng rồi, nhảy thôi!', 'Giỏi lắm!', 'Tuyệt vời!'][dung % 3], 'vui'); am.dung(); hud(); await nhay(xa); if (!live) return;
+        loi(xa ? `Ba câu liền! Nhảy xa nào, thêm ${nhanh ? 4 : 3} sao!` : nhanh ? 'Nhanh quá! Thêm 1 sao!' : ['Đúng rồi, nhảy thôi!', 'Giỏi lắm!', 'Tuyệt vời!'][dung % 3], 'vui'); am.dung(); hud(); if (xa && D && !D.nhat) { D.con = (D.con ?? 0) + tong * .45; D.choang = 1600; ban1(D.x, D.y - 20, 26, ['#fff', '#c9f1ff', '#4db8ff']); loi(`Ba câu liền! Nhảy xa, tạt nước ướt ${doiThu.ten}!`, 'vui'); } await nhay(xa); if (!live) return;
         if (buoc === n) return ket(true); if (!dau) { await giai('Vì sao đúng?', 'Nhảy tiếp'); } else await cho(200); return raCau();
       }
-      b.className = 'no'; b.disabled = true; saiCau++; lanDinh++; chuoi = 0; tim--; if (saiCau === 1) { kq.push([q, 0]); dsSai.push(q); } am.sai(); hud(); C.ham = 1; if (buoc && buoc < n) nhun[buoc] = 7;
+      b.className = 'no'; b.disabled = true; saiCau++; lanDinh++; chuoi = 0; if (D?.con) D.con *= .7; tim--; if (saiCau === 1) { kq.push([q, 0]); dsSai.push(q); } am.sai(); hud(); C.ham = 1; if (buoc && buoc < n) nhun[buoc] = 7;
       chay(420, p => { K.r = giam ? 0 : Math.sin(p * Math.PI * 4) * 7 * (1 - p); }); loi(tim ? 'Chưa đúng. Cá Sấu bơi lại gần hơn rồi!' : 'Ôi, Cá Sấu đuổi kịp rồi!', 'canh'); await cho(tim ? 700 : 500); if (!live) return;
       if (!tim) { lo(); await giai(`Đáp án đúng: ${esc(q.ans)}.`, 'Xem tiếp'); return ket(false); }
       if (lanDinh >= 2) { lo(); await giai(`Đáp án đúng: ${esc(q.ans)}.`, 'Thử câu khác'); if (live) raCau(); return; }
@@ -142,7 +156,7 @@ const CaSau = (() => {
     async function ket(thang) {
       khoa = true; $('.cs-hoi').innerHTML = ''; if (!live) return;
       if (thang) {
-        K.vui = 1; am.thang(); loi('Bé đã sang tới bờ bên kia!', 'vui'); ban1(K.x, K.y - 90, 46, ['#ffd23f', '#ff6f91', '#4db8ff', '#6cc650', '#fff']); await cho(900); const kx = K.x; chay(800, p => { K.x = kx + 150 * p; K.y = yDa(n) - Math.abs(Math.sin(p * 9)) * 14; }).then(() => { K.sx = -1; }); C.bo = true; const x0 = C.x, y0 = C.y, x1 = PHAI - 20;
+        K.vui = 1; am.thang(); if (D) { D.con = 1e9; } loi(D ? D.nhat ? `Bé về nhì, sát nút ${doiThu.ten}!` : `Bé về nhất, thắng ${doiThu.ten} rồi!` : 'Bé đã sang tới bờ bên kia!', 'vui'); ban1(K.x, K.y - 90, 46, ['#ffd23f', '#ff6f91', '#4db8ff', '#6cc650', '#fff']); await cho(900); const kx = K.x; chay(800, p => { K.x = kx + 150 * p; K.y = yDa(n) - Math.abs(Math.sin(p * 9)) * 14; }).then(() => { K.sx = -1; }); C.bo = true; const x0 = C.x, y0 = C.y, x1 = PHAI - 20;
         await chay(900, p => { C.x = x0 + (x1 - x0) * p; C.y = y0 + Math.sin(p * 12) * 3; }); ban1(x1 + 30, 290, 16, ['#fff', '#c9f1ff']); am.tom(); phan.s_hop.setAttribute('opacity', 1); loi('Ơ, Cá Sấu cũng lên bờ kìa!', 'vui');
         await chay(850, p => { C.x = x1 + 40 * p; C.y = y0 + (BO - 12 - y0) * p - 46 * 4 * p * (1 - p); }); loi('“Bạn để quên hộp cơm nè!”', 'vui'); C.ham = 1; ban1(C.x + 90, C.y - 60, 24, ['#ff6f91', '#ffd23f', '#fff']); await chay(2600, p => { C.y = BO - 12 - Math.abs(Math.sin(p * 15)) * 12; K.y = yDa(n) - Math.abs(Math.sin(p * 15 + 1)) * 16; });
       } else {
@@ -150,11 +164,11 @@ const CaSau = (() => {
         await chay(480, p => { K.y = ky + (y1 - ky) * p - 50 * 4 * p * (1 - p); K.x = kx + (x1 - 16 - kx) * p; }); K.nhay = 0; K.tren = true; K.vui = 1; am.tom(); ban1(K.x, C.y, 12, ['#fff', '#c9f1ff']); loi('“Ngồi chắc nhé, tớ đưa bạn về chơi lại!”', 'vui');
         const xa = C.x, dich = Math.max(xDa(0) + 60, xa - W * .75); await chay(2400, p => { const e = p * p * (3 - 2 * p); C.x = xa + (dich - xa) * e; K.x = C.x - 16; K.y = C.y - 24 + Math.sin(p * 20) * 3; });
       }
-      if (live) { live = false; cancelAnimationFrame(raf); xong({ thang, dung, hoi: kq.length, sao, kq, sai: dsSai }); }
+      if (live) { live = false; cancelAnimationFrame(raf); xong({ thang, nhi: !!D?.nhat, dung, hoi: kq.length, sao, kq, sai: dsSai }); }
     }
     const bam = e => { const b = e.target.closest('[data-o]'); if (b) tra(b); }; goc.addEventListener('click', bam);
     const ro = new ResizeObserver(() => live && dung1()); dung1(); ro.observe($('.cs-canh')); hud(); C.x = K.x - W * .44 - 200; raf = requestAnimationFrame(khung);
-    loi('Sang sông thôi! Cá Sấu đang bơi theo đấy.'); cho(900).then(raCau);
+    loi(D ? `Đua với ${doiThu.ten}! Ai sang bờ trước thì thắng.` : 'Sang sông thôi! Cá Sấu đang bơi theo đấy.'); cho(D ? 1900 : 900).then(raCau);
     return { huy() { live = false; cancelAnimationFrame(raf); ro.disconnect(); goc.removeEventListener('click', bam); }, tam: () => ({ dung, hoi: kq.length, sao, kq, sai: dsSai, buoc, tim, chuoi, q }) };
   }
   return { choi, NV, nguoi, sau };

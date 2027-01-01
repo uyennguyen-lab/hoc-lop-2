@@ -469,10 +469,11 @@ function memo() {
 /* ----- Cá sấu lên bờ ----- */
 const SAU = [null, { t: 'Dễ', n: 5, muc: [5, 0, 0, 0], du: [3, 0, 0, 0], mo: '5 câu cơ bản', thang: 8 }, { t: 'Trung bình', n: 7, muc: [4, 3, 0, 0], du: [1, 2, 0, 0], mo: '7 câu, có câu phải nghĩ', thang: 12 }, { t: 'Thử thách', n: 10, muc: [3, 3, 3, 1], du: [1, 1, 1, 0], mo: '10 câu tổng hợp', thang: 20 }];
 function chonSau() {
-  stop(); run = game = null; view = 'sau-chon'; const c = S.sau = { mon: 'toan', cap: 1, nv: 'nam', kieu: 'duoi', ...S.sau }, t = tickets(), o = (k, v, h) => `<button data-a="sauChon" data-v="${k}" data-n="${v}" aria-pressed="${String(c[k]) === String(v)}">${h}</button>`;
+  stop(); run = game = null; view = 'sau-chon'; const c = S.sau = { mon: 'toan', cap: 1, nv: 'nam', ...S.sau, ...(S.sau?.moi ? {} : { kieu: 'dau', moi: 1 }) }, doi = doiSau(c.mon, +c.cap), t = tickets(), o = (k, v, h) => `<button data-a="sauChon" data-v="${k}" data-n="${v}" aria-pressed="${String(c[k]) === String(v)}">${h}</button>`;
   put(`<div class="wrap narrow sau-chon"><h1>Cá sấu lên bờ</h1><p>Trả lời đúng để nhảy qua sông. Cá Sấu bơi đuổi theo suốt lúc bé nghĩ, nên phải nhanh và đúng. Bé có 3 lượt.</p>
   <section class="box"><h2>Ai sẽ vượt sông?</h2><div class="chon">${Object.entries(CaSau.NV).map(([k, v]) => o('nv', k, `<svg viewBox="-45 -130 90 136" width="86" height="116" aria-hidden="true">${CaSau.nguoi(k)}</svg>${v.ten}`)).join('')}</div></section>
-  <div class="duo"><section class="box"><h2>Chọn môn</h2><div class="chon">${o('mon', 'toan', 'Toán')}${o('mon', 'tieng-viet', 'Tiếng Việt')}</div><h2>Cá Sấu bơi thế nào?</h2><div class="chon cot">${o('kieu', 'duoi', '<span>Rượt đuổi<small>tốc độ ' + tocSau(c.mon, +c.cap) + ' trên 8</small></span>')}${o('kieu', 'cham', '<span>Thong thả<small>không tính giờ</small></span>')}</div></section><section class="box"><h2>Chọn độ khó</h2><div class="chon cot">${[1, 2, 3].map(i => o('cap', i, `<span>${SAU[i].t}<small>${SAU[i].mo}</small></span>`)).join('')}</div></section></div>
+  <div class="duo"><section class="box"><h2>Chọn môn</h2><div class="chon">${o('mon', 'toan', 'Toán')}${o('mon', 'tieng-viet', 'Tiếng Việt')}</div><h2>Chọn cách chơi</h2><div class="chon cot">${o('kieu', 'dau', '<span>Thi đấu<small>đua với ' + doi.ten + '</small></span>')}${o('kieu', 'duoi', '<span>Rượt đuổi<small>tốc độ ' + tocSau(c.mon, +c.cap) + ' trên 8</small></span>')}${o('kieu', 'cham', '<span>Thong thả<small>không tính giờ</small></span>')}</div></section><section class="box"><h2>Chọn độ khó</h2><div class="chon cot">${[1, 2, 3].map(i => o('cap', i, `<span>${SAU[i].t}<small>${SAU[i].mo}</small></span>`)).join('')}</div></section></div>
+  ${c.kieu === 'dau' ? `<section class="box"><h2>Đường đua của bé${doi.cup ? `: ${doi.cup} cúp` : ''}</h2><p>${doi.cup > 7 ? 'Bé đã thắng cả 8 bạn! Giờ bé giữ ngôi vô địch.' : `Sang bờ trước ${doi.ten} để gặp bạn tiếp theo. Mỗi bạn nhanh hơn bạn trước.`}</p><div class="thang-dau">${DOI.map((k, i) => `<span class="${i < doi.cup ? 'thua' : i === doi.bac - 1 ? 'nay' : 'sau'}"><svg viewBox="-62 -78 124 122" aria-hidden="true">${pet(k)}</svg>${PET[k].t}</span>`).join('')}</div></section>` : ''}
   <div class="row"><a class="btn" href="#tro-choi" data-a="back" data-v="tro-choi">Trò khác</a><button class="go push" data-a="sauVao" ${t ? '' : 'disabled'}>${t ? 'Xuống sông thôi! (1 vé)' : 'Hết vé rồi'}</button></div></div>`);
 }
 function cauSau(mon, cap) {
@@ -488,23 +489,32 @@ function cauSau(mon, cap) {
   const xep = all.map(q => [q, gan.lastIndexOf(q.k), dem[q.l] = (dem[q.l] || 0) + 1]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]); return [xep.slice(0, d.n), xep.slice(d.n, d.n + 3)];
 }
 /* Tốc độ cá sấu 1–8, riêng từng môn và độ khó: thắng nhanh thêm một bậc, thua chậm lại một bậc; ván thong thả không tính */
-const tocSau = (m, cap) => S.log.reduce((c, e) => e.k === 'g' && e.g === 'sau' && e.m === m && e.cap === cap && e.kieu !== 'cham' && laSo(e.thang) ? Math.max(1, Math.min(8, c + (e.thang ? 1 : -1))) : c, 1);
+const vanSau = (m, cap, kieu) => S.log.filter(e => e.k === 'g' && e.g === 'sau' && e.m === m && e.cap === cap && (e.kieu || 'duoi') === kieu && laSo(e.thang));
+const tocSau = (m, cap) => vanSau(m, cap, 'duoi').reduce((c, e) => Math.max(1, Math.min(8, c + (e.thang ? 1 : -1))), 1);
+/* Thi đấu: thắng bạn này thì gặp bạn sau nhanh hơn, thua thì gặp lại; thua liền mấy ván thì đối thủ chậm đi một chút */
+const DOI = ['heo', 'gau', 'voi', 'ech', 'meo', 'tho', 'ho', 'sutu'];
+function doiSau(m, cap) { const v = vanSau(m, cap, 'dau'), cup = v.filter(e => e.thang).length, i = Math.min(cup, 7); let thua = 0; for (let k = v.length - 1; k >= 0 && !v[k].thang; k--) thua++; return { k: DOI[i], ten: PET[DOI[i]].t, bac: i + 1, cup, nhip: (.56 - .036 * i) * (1 + Math.min(4, thua) * .08) }; }
+const thuSvg = k => `<rect x="-13" y="-8" width="11" height="8" rx="4" fill="${PET[k].m === '#fff' ? PET[k].c : PET[k].m}"/><rect x="2" y="-8" width="11" height="8" rx="4" fill="${PET[k].m === '#fff' ? PET[k].c : PET[k].m}"/><ellipse cy="-20" rx="17" ry="17" fill="${PET[k].c}"/><ellipse cy="-18" rx="10" ry="11" fill="${PET[k].m}"/><path d="M-15-31q15 9 30 0l2 7q-17 9-34 0z" fill="#d4401c"/>${pet(k, 0, -54, .56)}`;
 /* Giây cho một câu: phần nghĩ theo mức câu + phần đọc; càng gần bờ càng ngắn, tốc độ càng cao càng ngắn, nhưng luôn đủ để đọc hết câu */
 function giayDuoi(q, cap, toc, x) {
   const chu = (q.q.replace(/<[^>]*>/g, '') + q.opts.join('')).length, goc = [0, 8, 9, 10][cap] + (q.muc ? [0, 0, 3, 6, 10][q.muc] : 1) + chu * .14;
   return Math.round(Math.max(5 + chu * .1 + (q.muc > 2 ? 4 : 0), goc * (1 - .2 * x) * (1 - .05 * (toc - 1))));
 }
 function sau() {
-  const G = game, c = { nv: 'nam', ...S.sau }, [chinh, du] = cauSau(G.m, G.lv), d = SAU[G.lv], cham = c.kieu === 'cham', toc = tocSau(G.m, G.lv); G.toc = cham ? 0 : toc; if (cham) G.e.kieu = 'cham';
+  const G = game, c = { nv: 'nam', ...S.sau }, [chinh, du] = cauSau(G.m, G.lv), d = SAU[G.lv], cham = c.kieu === 'cham', dau = c.kieu === 'dau' ? doiSau(G.m, G.lv) : null, toc = dau ? dau.bac : tocSau(G.m, G.lv); G.toc = cham || dau ? 0 : toc; G.dau = dau; if (cham || dau) G.e.kieu = c.kieu;
   if (chinh.length < d.n) { G.live = 0; G.e.ve = 0; store(); return ask('Chưa đủ câu hỏi', `Kho chỉ còn ${chinh.length} câu phù hợp. Bé chọn môn hoặc độ khó khác nhé.`, 'Chọn lại', chonSau); }
   put('<div class="wrap choi rong"><h1 class="sr">Cá sấu lên bờ</h1><div class="ca-sau" id="cs"></div><button class="cs-dung" data-a="endg">Dừng chơi</button></div>');
   const ban = ['nghe', ...Object.keys(S.prof.own)].slice(0, 3).map((k, i) => `<g>${pet(k, 45 + i * 78, 78, .72)}</g>`).join(''), nho = q => S.gan = [...(S.gan || []).filter(x => x !== (q.ma || q.k)), q.ma || q.k].slice(-60);
-  G.cs = CaSau.choi({ goc: $('#cs'), n: d.n, nv: c.nv, ban, giam: matchMedia('(prefers-reduced-motion:reduce)').matches, giay: (q, b) => cham ? 0 : giayDuoi(q, G.lv, toc, b / (d.n - 1)), am: { gap: sfx.gap, nhay: x => x ? sfx.nitro() : sfx.hop(), tom: sfx.tom, dung: sfx.ok, sai: sfx.no, thang: sfx.win },
+  G.cs = CaSau.choi({ goc: $('#cs'), n: d.n, nv: c.nv, ban, giam: matchMedia('(prefers-reduced-motion:reduce)').matches, doiThu: dau && { ten: dau.ten, svg: thuSvg(dau.k), nhip: dau.nhip }, giay: (q, b) => cham ? 0 : giayDuoi(q, G.lv, toc, b / (d.n - 1)), am: { gap: sfx.gap, hong: sfx.no, nhay: x => x ? sfx.nitro() : sfx.hop(), tom: sfx.tom, dung: sfx.ok, sai: sfx.no, thang: sfx.win },
     layCau: b => { const q = chinh[b]?.daHoi ? du.shift() || chinh.find(q => !q.daHoi) : chinh[b]; if (q) { q.daHoi = 1; nho(q); store(); } return q || { ...chinh[b] }; }, xong: r => hetSau(G, r, r.thang) });
 }
 function hetSau(G, r, thang) {
   if (game !== G) return; G.c = r.dung; G.n = r.hoi; r.kq.forEach(([q, ok]) => { if (!ok) miss({ q: q.q, type: 'mcq', ans: q.ans, opts: q.opts, why: q.why, l: q.l, ...(q.pic ? { pic: q.pic } : {}), ...(q.ma ? { ma: q.ma } : {}) }); });
   const cau = r.kq.filter(x => x[0].ma).map(([q, ok]) => q.ma + 'g' + ok).join(' ');
+  if (G.dau && thang !== undefined) {
+    const nhat = thang && !r.nhi, { ten, bac, cup } = G.dau, sau = PET[DOI[bac]]?.t;
+    return endGame(nhat ? `Bé thắng ${ten}, được 1 cúp!` : thang ? `Về nhì, sát nút ${ten}!` : 'Cá Sấu đuổi kịp mất rồi!', `Bé đúng ngay ${r.dung} trên ${r.hoi} câu. ${nhat ? cup > 7 ? 'Bé giữ vững ngôi vô địch!' : sau ? `Ván sau gặp ${sau}, nhanh hơn đấy!` : 'Bé đã thắng cả 8 bạn, vô địch rồi!' : `Đấu lại với ${ten} nhé${G.free ? '.' : ', lần này không tốn vé.'}`}`, { thang: nhat, sao: r.sao + (nhat ? SAU[G.lv].thang + 5 : thang ? 5 : 2), cau, sai: r.sai });
+  }
   endGame(thang ? 'Bé đã sang bờ an toàn!' : thang === false ? 'Cá Sấu chở bé về bờ rồi!' : 'Dừng chơi', thang === false ? `Bé đúng ngay ${r.dung} câu. Chơi lại sẽ có câu hỏi mới.` : `Bé trả lời đúng ngay ${r.dung} trên ${r.hoi} câu.`, { thang, sao: r.sao + (thang ? SAU[G.lv].thang : thang === false ? 2 : 0), cau, sai: r.sai });
 }
 
