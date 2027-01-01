@@ -57,7 +57,8 @@ const studied = () => S.log.filter(e => e.k !== 'g');
 const laSo = x => typeof x === 'number' && Number.isFinite(x);
 const starOf = e => laSo(e.sao) ? e.sao : e.k === 'g' ? Math.min(5, e.c || 0) : e.k === 'w' ? 10 : e.k === 'e' ? e.c * 2 : e.c + (e.c === e.n && e.n >= 10 ? 5 : 0);
 const stars = () => Math.max(0, S.log.reduce((a, e) => a + starOf(e), 0) - Object.keys(S.prof.own).reduce((a, k) => a + (PET[k]?.cost || 0), 0));
-const tickets = () => Math.max(0, 2 + S.log.reduce((a, e) => a + (laSo(e.ve) ? e.ve : e.k === 'g' ? -1 : e.k === 'e' ? 2 : 1), 0));
+const VE_SAN = 52; // 2 vé đầu + 50 vé mẹ tặng sẵn (01/01/2027)
+const tickets = () => Math.max(0, VE_SAN + S.log.reduce((a, e) => a + (laSo(e.ve) ? e.ve : e.k === 'g' ? -1 : e.k === 'e' ? 2 : 1), 0));
 /* Mức thưởng từ Đợt 2. Ghi thẳng vào từng kết quả nên đổi mức sau này không làm đổi sao, vé bé đã có */
 const thuong = (k, c, n) => k === 'e' ? { sao: c * 4 + (c / n >= .9 ? 20 : 0), ve: 4 } : { sao: c * 3 + (n >= 8 ? (c === n ? 20 : c / n >= .8 ? 10 : 0) : 0), ve: n < 5 ? 1 : c === n ? 3 : 2 };
 const best = id => Math.max(-1, ...S.log.filter(e => e.k === 'p' && e.l === id && e.n >= 5).map(e => e.c / e.n), S.log.some(e => e.k === 'w' && e.l === id) ? 1 : -1);
