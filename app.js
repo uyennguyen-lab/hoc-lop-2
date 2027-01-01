@@ -5,6 +5,7 @@ const uid = () => Math.random().toString(36).slice(2, 8), now = () => Date.now()
 const day = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 let S = { dev: uid(), prof: { name: '', nameT: 0, own: {}, learned: {}, reset: 0 }, log: [], wrong: [], run: null, dirty: {}, draft: {}, mute: false, slow: false };
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.prof) S = { ...S, ...o, prof: { ...S.prof, ...o.prof } }; } catch {}
+if (S.run?.qs.some(q => !LESSON[q.l])) S.run = null; // bài đã đổi trong bản mới
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 function save(mark) { if (mark) S.dirty[mark] = 1; store(); head(); push(); }
 function addLog(e) { e = { id: uid() + uid(), t: now(), d: S.dev, ...e }; S.log.push(e); save(day(e.t)); return e; }
@@ -148,7 +149,7 @@ const VIEWS = {
 };
 function subject(k) {
   const s = SUBJ[k];
-  put(`<div class="wrap narrow" style="--c:var(--${s.c})"><div class="row"><h1>${s.t}</h1><a class="btn push" href="#thi">Thi môn này</a></div><p>Mỗi ga là một bài. Làm đúng từ 8 trên 10 câu là tàu qua ga.</p><ol class="line">${s.L.map((l, i) => `<li><span class="dot ${lvl(l.id) >= 2 ? 'done' : ''}">${i + 1}</span><button class="stop" data-a="lesson" data-v="${l.id}"><span>${l.t}${l.vi ? `<br><small>${l.vi}</small>` : ''}</span><span class="st" role="img" aria-label="${lvl(l.id)} trên 3 sao">${starRow(lvl(l.id))}</span></button></li>`).join('')}</ol></div>`);
+  put(`<div class="wrap narrow" style="--c:var(--${s.c})"><div class="row"><h1>${s.t}</h1><a class="btn push" href="#thi">Thi môn này</a></div><p>Xếp theo sách Kết nối tri thức, học kì 2. Mỗi ga là một bài. Làm đúng từ 8 trên 10 câu là tàu qua ga.</p><ol class="line">${s.L.map((l, i) => `${l.g && l.g !== s.L[i - 1]?.g ? `<li class="grp"><h2>${l.g}</h2></li>` : ''}<li><span class="dot ${lvl(l.id) >= 2 ? 'done' : ''}">${i + 1}</span><button class="stop" data-a="lesson" data-v="${l.id}"><span>${l.t}<br><small>${[l.ref, l.vi].filter(Boolean).join('. ')}</small></span><span class="st" role="img" aria-label="${lvl(l.id)} trên 3 sao">${starRow(lvl(l.id))}</span></button></li>`).join('')}</ol></div>`);
 }
 function show(top = true) {
   stop(); run = null; game = null;
@@ -277,7 +278,7 @@ function play(g, s) {
 }
 function quick(s, k = 4) {
   if (s === 'toan') { const a = pick([2, 5]), b = between(1, 10), x = pick([[`${a} × ${b}`, a * b], [`${a * b} : ${a}`, b], (() => { const p = between(11, 60), q = between(5, 35); return [`${p} + ${q}`, p + q]; })(), (() => { const p = between(30, 90), q = between(5, 28); return [`${p} − ${q}`, p - q]; })()]); return mcq(x[0] + ' = ?', x[1], near(x[1], [1, 2, 5]), ''); }
-  if (s === 'tieng-viet') return make(pick(['v1', 'v2', 'v3', 'v4']), 1)[0];
+  if (s === 'tieng-viet') return make(pick(['v1', 'v2', 'v3', 'v4', 'v12']), 1)[0];
   const V = pick(ANH).v, w = pick(V); return w[2] && Math.random() < .5 ? mcq(w[2], w[0], V.filter(y => y !== w).map(y => y[0]), '', { emo: 1 }) : mcq(`“${w[1]}” là từ nào?`, w[0], V.filter(y => y !== w).map(y => y[0]), '');
 }
 function endGame(title, msg) {

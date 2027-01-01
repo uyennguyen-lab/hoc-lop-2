@@ -96,3 +96,4 @@ dialog{border:0;border-radius:22px;padding:24px;max-width:min(440px,92vw);backgr
 /* Nút nằm trong khung màu thì dùng nền trang để nổi lên */
 :is(.box,.game,.pet,.slide,.ask) :is(button,.btn):not(.go){background:var(--bg)}
 .sub button{background:#fff;color:#10243f}
+.line .grp{display:block;padding:18px 0 4px 62px}.line .grp:first-child{padding-top:0}.line .grp h2{font-size:21px}
