@@ -110,7 +110,7 @@ const CaSau = (() => {
     /* ----- Hỏi và trả lời ----- */
     function raCau() {
       if (!live) return; hoi++; q = layCau(buoc); saiCau = lanDinh = 0; if (!q) return ket(true);
-      $('.cs-hoi').innerHTML = `<div class="cs-de">${q.pic ? `<div class="cs-pic">${q.pic}</div>` : ''}<h2>${q.q}</h2></div><div class="cs-dap n${q.opts.length}">${q.opts.map((o, i) => `<button data-o="${i}">${esc(o)}</button>`).join('')}</div><div class="cs-giai" role="status"></div>`; tong = con = giay(q) * 1000; tich = 0; if (tong) $('.cs-hoi').insertAdjacentHTML('afterbegin', `<div class="cs-dua" aria-hidden="true"><i></i><svg class="sau" viewBox="-75 -62 190 92">${sau}</svg><svg class="be" viewBox="-35 -128 70 64">${nguoi(nv)}</svg></div>`); khoa = false;
+      $('.cs-hoi').innerHTML = `<div class="cs-de">${q.pic ? `<div class="cs-pic">${q.pic}</div>` : ''}<h2>${q.q}</h2></div><div class="cs-dap n${q.opts.length}">${q.opts.map((o, i) => `<button data-o="${i}">${esc(o)}</button>`).join('')}</div><div class="cs-giai" role="status"></div>`; tong = con = giay(q, buoc) * 1000; tich = 0; if (tong) $('.cs-hoi').insertAdjacentHTML('afterbegin', `<div class="cs-dua" aria-hidden="true"><i></i><svg class="sau" viewBox="-75 -62 190 92">${sau}</svg><svg class="be" viewBox="-35 -128 70 64">${nguoi(nv)}</svg></div>`); khoa = false;
       loi(buoc === 0 ? 'Trả lời đúng để nhảy sang bước đầu tiên!' : chuoi >= 2 ? 'Đúng thêm câu này là được nhảy xa!' : buoc === n - 1 ? 'Chỉ còn một bước nữa là tới bờ!' : tim === 1 ? 'Còn một lượt thôi, bé nghĩ kĩ nhé!' : '');
     }
     const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
